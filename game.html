@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Special+Elite&display=swap" rel="stylesheet">
+  <title>Silent to Survive - The Nightmare</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100%;
+      width: 100%;
+      font-family: 'Special Elite', monospace;
+      background: #000;
+      color: #fff;
+    }
+
+    /* CRT SCANLINES & SCREEN EFFECT */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.25) 50%
+      );
+      background-size: 100% 4px;
+      z-index: 9999;
+    }
+
+    /* PULSING RED/BLACK VIGNETTE */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle, transparent 20%, rgba(0, 0, 0, 0.9) 100%);
+      z-index: 9990;
+      transition: background 0.15s ease;
+      box-shadow: inset 0 0 100px rgba(0,0,0,0.9);
+    }
+
+    #vignette.pulse-red {
+      background: radial-gradient(circle, transparent 15%, rgba(139, 0, 0, 0.8) 100%);
+      box-shadow: inset 0 0 120px rgba(139,0,0,0.9);
+    }
+
+    /* Screen Shake & Glitch Classes */
+    .shake-active {
+      animation: screenShake 0.15s infinite;
+    }
+
+    .glitch-active {
+      animation: videoGlitch 0.2s steps(2) infinite;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) scale(1.02); }
+      20% { transform: translate(-4px, 4px) scale(1.02); }
+      40% { transform: translate(4px, -4px) scale(1.02); }
+      60% { transform: translate(-3px, -2px) scale(1.02); }
+      80% { transform: translate(3px, 2px) scale(1.02); }
+    }
+
+    @keyframes videoGlitch {
+      0% { filter: hue-rotate(0deg) brightness(1) contrast(1); }
+      50% { filter: hue-rotate(90deg) brightness(1.4) contrast(1.5) invert(0.05); }
+      100% { filter: hue-rotate(-90deg) brightness(0.8) skewX(5deg); }
+    }
+
+    /* Mic Test / Calibration Overlay */
+    #micTestOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.95);
+      color: #ff3b3b;
+      display: flex; 
+      flex-direction: column;
+      justify-content: center; 
+      align-items: center;
+      z-index: 10005; 
+      text-align: center;
+      box-shadow: inset 0 0 100px rgba(139,0,0,0.5);
+    }
+
+    #micTestOverlay h1 { 
+      font-family: 'Creepster', cursive;
+      margin-bottom: 10px; 
+      font-size: 56px; 
+      letter-spacing: 3px;
+      text-shadow: 0 0 15px rgba(255, 0, 0, 0.8), 2px 2px 2px #000;
+      animation: flicker 2s infinite;
+    }
+
+    #micTestOverlay p { 
+      font-size: 18px; 
+      max-width: 500px;
+      line-height: 1.6;
+      color: #ccc;
+      margin: 10px 0 25px;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    #micStatus {
+      font-weight: bold;
+      color: #ffcc00;
+      text-shadow: 0 0 8px rgba(255, 204, 0, 0.6);
+      margin-bottom: 20px;
+    }
+
+    /* Audio Visualizer Canvas */
+    #visualizerCanvas {
+      background: #0a0101;
+      border: 2px solid #8b0000;
+      border-radius: 4px;
+      box-shadow: 0 0 20px rgba(139, 0, 0, 0.4);
+      margin-bottom: 20px;
+      max-width: 90%;
+    }
+
+    /* Game Over Screen */
+    #gameOverScreen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.96);
+      color: #ff3b3b;
+      font-family: 'Creepster', cursive;
+      text-align: center;
+      z-index: 10010;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: inset 0 0 150px rgba(0,0,0,0.95);
+    }
+
+    #gameOverScreen h1 { 
+      font-size: 90px; 
+      margin-bottom: 10px; 
+      text-shadow: 3px 3px 5px black, 0 0 20px red; 
+      letter-spacing: 5px;
+    }
+
+    #gameOverScreen p { 
+      font-family: 'Special Elite', monospace;
+      font-size: 24px; 
+      margin: 8px 0; 
+      color: #dfc3c3;
+    }
+
+    #finalScore, #highestScore { 
+      font-size: 28px; 
+      color: white; 
+      text-shadow: 0 0 8px rgba(255,255,255,0.4);
+    }
+
+    #playAgainBtn {
+      margin-top: 35px;
+      padding: 15px 45px;
+      font-family: 'Special Elite', monospace;
+      font-size: 20px;
+      font-weight: bold;
+      background: linear-gradient(180deg, #8b0000 0%, #5a0000 100%);
+      color: white;
+      border: 1px solid #ff3b3b;
+      cursor: pointer;
+      border-radius: 4px;
+      box-shadow: 0 0 15px rgba(255, 0, 0, 0.4);
+      transition: all 0.3s ease;
+    }
+
+    #playAgainBtn:hover { 
+      background: linear-gradient(180deg, #ff0000 0%, #8b0000 100%);
+      box-shadow: 0 0 25px rgba(255, 0, 0, 0.8);
+      transform: scale(1.05);
+    }
+
+    /* Pause Menu Overlay */
+    #pauseOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      color: #ff3b3b;
+      z-index: 10000;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    #pauseOverlay h2 {
+      font-family: 'Creepster', cursive;
+      font-size: 64px;
+      letter-spacing: 4px;
+      margin-bottom: 30px;
+      text-shadow: 0 0 15px rgba(255, 0, 0, 0.8);
+    }
+
+    .pauseBtn {
+      margin: 10px;
+      padding: 12px 35px;
+      font-family: 'Special Elite', monospace;
+      font-size: 18px;
+      background: #110000;
+      color: #ff8888;
+      border: 2px solid #8b0000;
+      cursor: pointer;
+      border-radius: 4px;
+      width: 220px;
+      transition: all 0.3s ease;
+    }
+
+    .pauseBtn:hover {
+      background: #8b0000;
+      color: white;
+      box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
+      transform: translateY(-2px);
+    }
+
+    /* Ghost image styling */
+    #ghost {
+      display: none; 
+      position: absolute;
+      width: 350px;
+      z-index: 9500;
+      opacity: 0; 
+      transition: transform 0.5s linear, opacity 0.5s linear;
+      pointer-events: none;
+    }
+
+    #ghost.floating {
+      animation: floatWave 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatWave {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-30px); }
+    }
+
+    .fullScreenGhost {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      max-width: 95vw;
+      max-height: 95vh;
+      width: auto;
+      height: auto;
+      transform: translate(-50%, -50%) scale(1);
+      object-fit: contain;
+      z-index: 10008;
+      transition: transform 0.2s ease-out;
+      pointer-events: none;
+    }
+
+    /* Owl Sprite */
+    #owl {
+      position: absolute;
+      height: 150px;
+      width: 120px;
+      z-index: 9000;
+      transition: top 0.6s linear, left 0.6s linear;
+      animation: flapWings 0.35s ease-in-out infinite;
+      transform-origin: center;
+      pointer-events: none;
+    }
+
+    @keyframes flapWings {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(0.8); }
+    }
+
+    /* Background Video */
+    video {
+      position: fixed;
+      top: 0; left: 0;
+      min-width: 100%;
+      min-height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      transition: filter 0.3s ease;
+    }
+
+    /* Movable Player */
+    #movable {
+      position: absolute;
+      width: 120px;
+      height: auto;
+      z-index: 8500;
+      pointer-events: none;
+    }
+
+    /* HUD: Score and Time */
+    #scoreBoard {
+      position: fixed;
+      top: 15px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 10px 20px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 0, 0, 0.3);
+      color: #ff3b3b;
+      font-family: 'Special Elite', monospace;
+      font-size: 20px;
+      z-index: 9900;
+      box-shadow: 0 0 15px rgba(255, 0, 0, 0.15), inset 0 0 10px rgba(0, 0, 0, 0.8);
+      letter-spacing: 1px;
+    }
+
+    /* HUD: Microphone Level Display */
+    #micIndicator {
+      position: fixed;
+      top: 15px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 10px 20px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 0, 0, 0.3);
+      color: #ff3b3b;
+      font-family: 'Special Elite', monospace;
+      font-size: 14px;
+      z-index: 9900;
+      box-shadow: 0 0 15px rgba(255, 0, 0, 0.15), inset 0 0 10px rgba(0, 0, 0, 0.8);
+    }
+
+    #micIndicator span {
+      letter-spacing: 1px;
+    }
+
+    #micBarContainer {
+      width: 120px;
+      height: 10px;
+      background: rgba(255, 0, 0, 0.1);
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 0, 0, 0.2);
+    }
+
+    #micBar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff8800, #ff1e1e);
+      transition: width 0.05s ease;
+      box-shadow: 0 0 8px rgba(255, 30, 30, 0.7);
+    }
+
+    #micThresholdLine {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #00ffff;
+      box-shadow: 0 0 6px #00ffff;
+    }
+
+    #sensitivitySlider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 0, 0, 0.15);
+      height: 6px;
+      border-radius: 3px;
+      outline: none;
+      width: 80px;
+      cursor: pointer;
+      border: 1px solid rgba(255, 0, 0, 0.3);
+    }
+
+    #sensitivitySlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ff3b3b;
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(255, 0, 0, 0.8);
+      border: 1px solid #fff;
+    }
+
+    /* Coin styling */
+    .coin { 
+      position: absolute; 
+      width: 50px; 
+      height: 50px; 
+      transform-origin: center; 
+      z-index: 8000;
+      animation: coinPulse 1s infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes coinPulse {
+      0% { transform: scale(0.8) rotate(0deg); filter: drop-shadow(0 0 2px rgba(255, 204, 0, 0.5)); }
+      100% { transform: scale(1.0) rotate(15deg); filter: drop-shadow(0 0 10px rgba(255, 204, 0, 0.8)); }
+    }
+
+    /* Controls Overlay helper */
+    #controlsHelper {
+      position: fixed;
+      bottom: 120px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.4);
+      background: rgba(0, 0, 0, 0.5);
+      padding: 8px 15px;
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 50;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      animation: fadeOutHelper 6s forwards;
+    }
+
+    @keyframes fadeOutHelper {
+      0%, 70% { opacity: 1; }
+      100% { opacity: 0; display: none; }
+    }
+
+    @keyframes flicker { 
+      0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+      20%, 24%, 55% { opacity: 0.4; }
+    }
+  </style>
+</head>
+<body>
+  <audio id="gameOverSound" src="game_over.mp3"></audio>
+  <audio id="heartbeatSound" src="heartbeat.mp3" loop></audio>
+  <audio id="startingSound" src="starting.mp3" loop></audio>
+  <audio id="ghostKillingSound" src="ghost_killing.mp3"></audio>
+  <audio id="eyesOpenedSound" src="eyesopened.mp3"></audio>
+  <audio id="running1" src="running1.mp3"></audio>
+  <audio id="running2" src="running2.mp3"></audio>
+  <audio id="running3" src="running3.mp3" loop></audio>
+
+  <!-- CRT Screen Overlay -->
+  <div class="scanlines"></div>
+  <div id="vignette"></div>
+
+  <!-- Mic Calibration Overlay -->
+  <div id="micTestOverlay">
+    <h1>MIC CALIBRATION</h1>
+    <p>We need to test your environment's ambient noise level.<br>Make a loud sound (e.g. scream or say "START") to calibrate and begin.</p>
+    <div id="micStatus">Setting up microphone...</div>
+    <canvas id="visualizerCanvas" width="360" height="90"></canvas>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameOverScreen">
+    <h1>GAME OVER</h1>
+    <p>Your screams led the hunger to you...</p>
+    <p id="finalScore">Final Score: 0</p>
+    <p id="highestScore"></p>
+    <button id="playAgainBtn" onclick="window.location.href='loading.html'">RESURRECT</button>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pauseOverlay">
+    <h2>NIGHTMARE SUSPENDED</h2>
+    <button class="pauseBtn" id="resumeBtn">RESUME</button>
+    <button class="pauseBtn" id="quitBtn">QUIT TO MENU</button>
+  </div>
+
+  <!-- Keyboard Controls Helper -->
+  <div id="controlsHelper">
+    &larr; &rarr; TO RUN | &uarr; TO JUMP | ESC TO PAUSE
+  </div>
+
+  <!-- Background Video -->
+  <video id="bgVideo" autoplay muted loop>
+    <source src="vid.mp4" type="video/mp4">
+    Your browser does not support HTML5 video.
+  </video>
+
+  <!-- Sprites -->
+  <img id="owl" src="owl.png" alt="Owl">
+  <img id="ghost" src="ghost_eyesclosed.png" alt="Ghost">
+  <img id="movable" src="boy.gif" alt="Movable GIF">
+  
+  <!-- HUD Details -->
+  <div id="scoreBoard">Score: 0 | Time: 0s</div>
+  
+  <div id="micIndicator">
+    <span>Noise:</span>
+    <div id="micBarContainer">
+      <div id="micBar"></div>
+      <div id="micThresholdLine"></div>
+    </div>
+    <span style="font-size: 11px; margin-left: 5px;">Thresh:</span>
+    <input type="range" id="sensitivitySlider" min="5" max="50" value="25">
+  </div>
+
+  <script>
+    // Visual Error Diagnostics
+    window.onerror = function(message, source, lineno, colno, error) {
+      const statusDiv = document.getElementById('micStatus');
+      const errorMsg = `<strong>JavaScript Error:</strong> ${message}<br>Line: ${lineno}, Col: ${colno}<br>Stack: ${error ? error.stack : 'N/A'}`;
+      if (statusDiv) {
+        statusDiv.style.color = '#ff3b3b';
+        statusDiv.innerHTML = errorMsg;
+      } else {
+        alert("JavaScript Error: " + message);
+      }
+      return false;
+    };
+
+    // Audio safe playing helper
+    function playAudioSafe(id) {
+      const audio = document.getElementById(id);
+      if (!audio) return;
+      audio.play().catch(err => {
+        console.warn(`Autoplay blocked for ${id}, will retry on user interaction:`, err);
+        const resumePlay = () => {
+          audio.play().catch(e => {});
+          document.removeEventListener('click', resumePlay);
+          document.removeEventListener('keydown', resumePlay);
+        };
+        document.addEventListener('click', resumePlay);
+        document.addEventListener('keydown', resumePlay);
+      });
+    }
+
+    // Web Audio Synthesizer for Eerie Coin Chime
+    function playCoinCollectSound() {
+      if (!audioContext) return;
+      const ctx = audioContext;
+      if (ctx.state === 'suspended') {
+        ctx.resume();
+      }
+      
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      
+      osc.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      
+      const now = ctx.currentTime;
+      
+      // Spooky double frequency slide
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, now); // A4
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.08); // slide up to A5
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.25); // slide up to E6 (spooky high chime)
+      
+      gainNode.gain.setValueAtTime(0.12, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.35); // fade out
+      
+      osc.start(now);
+      osc.stop(now + 0.35);
+    }
+
+    // Game Variables
+    let micReady = false, audioContext, analyser, source, dataArray;
+    let gameRunning = false, isPaused = false, coins = [];
+    let loudFrames = 0, gameStartTime = 0;
+    const startThreshold = 25; 
+    let stopThreshold = 5; 
+    let requiredFrames = 4; 
+    const detectionDelay = 1500; 
+
+    const micOverlay = document.getElementById('micTestOverlay');
+    const micStatus = document.getElementById('micStatus');
+    const gif = document.getElementById("movable");
+    const scoreBoard = document.getElementById("scoreBoard");
+    const vignette = document.getElementById("vignette");
+    const bgVideo = document.getElementById("bgVideo");
+
+    let score = 0, startTime = Date.now();
+    let x = 0, y = 0, groundY = 0;
+    const step = 20;
+    const leftLimit = window.innerWidth / 2 - 150;
+    const rightLimit = window.innerWidth / 2 + 170;
+
+    // Smooth Jump Physics
+    let velocityY = 0;
+    const gravity = 0.8;
+    const jumpStrength = -15;
+    let isJumping = false;
+
+    // Track state for key presses
+    let isMoving = false;
+
+    // Owl Wandering Path Inside Zone
+    const owl = document.getElementById("owl");
+    let owlZone = {
+      top: 120, 
+      left: window.innerWidth / 2 - 200,
+      width: 400,
+      height: 200
+    };
+
+    function moveOwl() {
+      if (!gameRunning) {
+        setTimeout(moveOwl, 500);
+        return;
+      }
+      const randomX = owlZone.left + Math.random() * owlZone.width;
+      const randomY = owlZone.top + Math.random() * owlZone.height;
+
+      owl.style.left = randomX + "px";
+      owl.style.top = randomY + "px";
+
+      setTimeout(moveOwl, 500 + Math.random() * 500);
+    }
+
+    owl.style.left = owlZone.left + owlZone.width / 2 + "px";
+    owl.style.top = owlZone.top + owlZone.height / 2 + "px";
+    moveOwl();
+
+    // Load coordinates safely after image elements are resolved
+    function resetPlayerPosition() {
+      x = window.innerWidth / 2 - gif.offsetWidth / 2;
+      groundY = window.innerHeight - gif.offsetHeight - 63;
+      y = groundY;
+      gif.style.left = x + "px";
+      gif.style.top = y + "px";
+
+      // Dynamically keep owl's flight height above the player's head
+      if (typeof owlZone !== 'undefined') {
+        owlZone.left = window.innerWidth / 2 - 200;
+        const maxOwlY = groundY - 170; // 170px clearance (owl is 150px tall)
+        owlZone.height = Math.max(80, maxOwlY - owlZone.top);
+      }
+    }
+
+    if (gif.complete) {
+      resetPlayerPosition();
+    } else {
+      gif.onload = resetPlayerPosition;
+    }
+
+    window.addEventListener('resize', () => {
+      // Re-center limits on window resize
+      const leftLimit = window.innerWidth / 2 - 150;
+      const rightLimit = window.innerWidth / 2 + 170;
+      resetPlayerPosition();
+    });
+
+    const runningTracks = [
+      document.getElementById('running2')
+    ];
+    let currentRunningTrack = null;
+
+    function playRandomRunning() {
+      if (!gameRunning || isPaused) return;
+      const index = Math.floor(Math.random() * runningTracks.length);
+      currentRunningTrack = runningTracks[index];
+      currentRunningTrack.currentTime = 0;
+      currentRunningTrack.play().catch(e => {});
+      currentRunningTrack.onended = () => { playRandomRunning(); };
+    }
+
+    function stopRunningSound() {
+      if (currentRunningTrack) {
+        currentRunningTrack.pause();
+        currentRunningTrack.currentTime = 0;
+        currentRunningTrack = null;
+      }
+    }
+
+    let running1Timeout = null;
+    function playRandomRunning1() {
+      if (!gameRunning || isPaused) return;
+      const nextDelay = 5000 + Math.random() * 10000; 
+      running1Timeout = setTimeout(() => {
+        if (!gameRunning || isPaused) return;
+        const running1 = document.getElementById('running1');
+        running1.currentTime = 0;
+        running1.play().catch(e => console.log("Audio play interrupted:", e));
+        playRandomRunning1();
+      }, nextDelay);
+    }
+
+    let maxAmbientNoise = 0;
+    let calibrationFrames = 0;
+    const requiredCalibrationFrames = 90; // 1.5 seconds at 60fps
+
+    // Ambient Noise Calibration Loop
+    function calibrateAmbientNoise() {
+      if (!micReady || !analyser) return;
+      
+      analyser.getByteTimeDomainData(dataArray);
+      let max = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const v = Math.abs(dataArray[i] - 128);
+        if (v > max) max = v;
+      }
+      
+      if (max > maxAmbientNoise) {
+        maxAmbientNoise = max;
+      }
+      
+      calibrationFrames++;
+      micStatus.innerHTML = `CALIBRATING BACKGROUND NOISE... PLEASE REMAIN SILENT<br>
+      <span style="font-size: 14px; color: #ffcc00; font-family: monospace; display: block; margin-top: 10px;">
+        Progress: ${Math.round((calibrationFrames / requiredCalibrationFrames) * 100)}%
+      </span>`;
+      
+      if (calibrationFrames < requiredCalibrationFrames) {
+        requestAnimationFrame(calibrateAmbientNoise);
+      } else {
+        // Calibration finished! Calculate dynamic thresholds
+        // Minimum stop threshold of 20, max of 65. Ambient noise + 15.
+        stopThreshold = Math.max(20, Math.min(65, Math.round(maxAmbientNoise + 15)));
+        // Start threshold is lower, but must be higher than ambient noise
+        const calcStartThreshold = Math.max(15, Math.min(50, Math.round(maxAmbientNoise + 8)));
+        
+        // Update slider value and threshold visual line position
+        const thresholdLine = document.getElementById('micThresholdLine');
+        if (thresholdLine) {
+          thresholdLine.style.left = ((stopThreshold / 60) * 100) + '%';
+        }
+        const slider = document.getElementById('sensitivitySlider');
+        if (slider) {
+          slider.value = stopThreshold;
+        }
+
+        micStatus.innerHTML = `CALIBRATION COMPLETE (Ambient Level: ${Math.round(maxAmbientNoise)})<br><br>
+        <span style="color: #00ffcc; font-size: 18px; text-shadow: 0 0 10px rgba(0, 255, 204, 0.6); font-family: 'Creepster', cursive; letter-spacing: 2px;">
+          MAKE A LOUD SOUND (e.g. SCREAM or SAY "START") TO BEGIN RUNNING!
+        </span>`;
+        
+        // Begin waiting for user input
+        waitForMicSound(calcStartThreshold);
+      }
+    }
+
+    // Microphone setup
+    async function initMic() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 512;
+        source = audioContext.createMediaStreamSource(stream);
+        source.connect(analyser);
+        dataArray = new Uint8Array(analyser.fftSize);
+        micReady = true;
+        
+        // Position threshold line
+        const thresholdLine = document.getElementById('micThresholdLine');
+        if (thresholdLine) {
+          thresholdLine.style.left = ((stopThreshold / 60) * 100) + '%';
+        }
+
+        const slider = document.getElementById('sensitivitySlider');
+        if (slider) {
+          slider.value = stopThreshold;
+          slider.addEventListener('input', (e) => {
+            stopThreshold = parseInt(e.target.value);
+            if (thresholdLine) {
+              thresholdLine.style.left = ((stopThreshold / 60) * 100) + '%';
+            }
+          });
+        }
+        
+        micStatus.textContent = "Initiating ambient sound scan...";
+        
+        // Start visualizer and trigger calibration loop
+        drawCalibrationVisualizer();
+        calibrateAmbientNoise();
+      } catch (err) {
+        console.error("Microphone initialization failed:", err);
+        micStatus.style.color = "#ff3b3b";
+        
+        let errorMsg = "Microphone access is REQUIRED to play this game!";
+        if (window.location.protocol === 'file:') {
+          errorMsg = `Browser blocked microphone access on the <code>file://</code> protocol (Local File).<br>
+          <span style="font-size: 14px; color: #aaa; display: block; margin-top: 10px; font-family: monospace;">
+            To play with a real microphone, run a local web server (e.g. <code>python -m http.server</code>).
+          </span>`;
+        }
+        
+        micStatus.innerHTML = `
+          <div style="margin-bottom: 20px; line-height: 1.5; font-size: 15px;">${errorMsg}</div>
+          <button id="bypassMicBtn" style="
+            padding: 12px 30px; 
+            background: linear-gradient(180deg, #8b0000 0%, #5a0000 100%); 
+            color: white; 
+            border: 1px solid #ff3b3b; 
+            cursor: pointer; 
+            font-family: 'Special Elite', monospace; 
+            font-size: 16px; 
+            font-weight: bold;
+            border-radius: 4px;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.4);
+            transition: all 0.3s ease;
+          ">PLAY WITHOUT MIC (BYPASS)</button>
+        `;
+
+        const bypassBtn = document.getElementById('bypassMicBtn');
+        if (bypassBtn) {
+          bypassBtn.addEventListener('click', () => {
+            micOverlay.style.opacity = '0';
+            setTimeout(() => {
+              micOverlay.style.display = 'none';
+              try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+              } catch (e) {
+                console.warn("Could not initialize mock AudioContext:", e);
+              }
+              micReady = true;
+              startGame();
+            }, 500);
+          });
+          
+          bypassBtn.addEventListener('mouseenter', () => {
+            bypassBtn.style.background = 'linear-gradient(180deg, #ff0000 0%, #8b0000 100%)';
+            bypassBtn.style.boxShadow = '0 0 25px rgba(255, 0, 0, 0.8)';
+            bypassBtn.style.transform = 'scale(1.05)';
+          });
+          bypassBtn.addEventListener('mouseleave', () => {
+            bypassBtn.style.background = 'linear-gradient(180deg, #8b0000 0%, #5a0000 100%)';
+            bypassBtn.style.boxShadow = '0 0 15px rgba(255, 0, 0, 0.4)';
+            bypassBtn.style.transform = 'scale(1)';
+          });
+        }
+      }
+    }
+
+    // Draw live microphone signal in the Calibration Screen
+    function drawCalibrationVisualizer() {
+      if (!micReady || !analyser) return;
+      const canvas = document.getElementById('visualizerCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width;
+      const height = canvas.height;
+      
+      analyser.getByteTimeDomainData(dataArray);
+      
+      ctx.fillStyle = 'rgba(10, 1, 1, 0.8)';
+      ctx.fillRect(0, 0, width, height);
+      
+      // Draw gridlines
+      ctx.strokeStyle = 'rgba(139, 0, 0, 0.15)';
+      ctx.lineWidth = 1;
+      for (let i = 20; i < width; i += 20) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, height); ctx.stroke();
+      }
+      for (let j = 20; j < height; j += 20) {
+        ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(width, j); ctx.stroke();
+      }
+
+      // Draw threshold markers (top and bottom bounds)
+      const relativeThreshVal = (startThreshold / 128) * (height / 2);
+      ctx.strokeStyle = 'rgba(0, 255, 255, 0.35)';
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, height / 2 - relativeThreshVal);
+      ctx.lineTo(width, height / 2 - relativeThreshVal);
+      ctx.moveTo(0, height / 2 + relativeThreshVal);
+      ctx.lineTo(width, height / 2 + relativeThreshVal);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw sound waveform
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ff3b3b';
+      ctx.beginPath();
+      
+      const sliceWidth = width * 1.0 / dataArray.length;
+      let xCoord = 0;
+      
+      for (let i = 0; i < dataArray.length; i++) {
+        const v = dataArray[i] / 128.0;
+        const yCoord = v * height / 2;
+        
+        if (i === 0) {
+          ctx.moveTo(xCoord, yCoord);
+        } else {
+          ctx.lineTo(xCoord, yCoord);
+        }
+        
+        xCoord += sliceWidth;
+      }
+      
+      ctx.lineTo(width, height / 2);
+      ctx.stroke();
+      
+      // Keep drawing as long as calibration is visible
+      if (micOverlay.style.display !== 'none') {
+        requestAnimationFrame(drawCalibrationVisualizer);
+      }
+    }
+
+    function waitForMicSound(calcStartThreshold) {
+      if (audioContext && audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+      analyser.getByteTimeDomainData(dataArray);
+      let max = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const v = Math.abs(dataArray[i] - 128);
+        if (v > max) max = v;
+      }
+      if (max > calcStartThreshold) {
+        micOverlay.style.opacity = '0';
+        setTimeout(() => {
+          micOverlay.style.display = 'none';
+          startGame();
+        }, 500);
+      } else {
+        requestAnimationFrame(() => waitForMicSound(calcStartThreshold));
+      }
+    }
+
+    function jump() {
+      if (isJumping || !gameRunning || isPaused) return;
+      isJumping = true;
+      velocityY = jumpStrength;
+    }
+
+    // Key handlers
+    document.addEventListener("keydown", (event) => {
+      if (!gameRunning || isPaused) {
+        if (event.key === "Escape" && gameRunning) {
+          togglePause();
+        }
+        return;
+      }
+      switch(event.key) {
+        case "ArrowLeft": 
+          x = Math.max(leftLimit, x - step); 
+          isMoving = true;
+          break;
+        case "ArrowRight": 
+          x = Math.min(rightLimit - gif.offsetWidth, x + step); 
+          isMoving = true;
+          break;
+        case "ArrowUp": 
+          jump(); 
+          break;
+        case "Escape":
+          togglePause();
+          break;
+      }
+      gif.style.left = x + "px";
+    });
+
+    document.addEventListener("keyup", (event) => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        isMoving = false;
+      }
+    });
+
+    // Start Game
+    function startGame() {
+      if (!micReady) return;
+      gameRunning = true;
+      isPaused = false;
+      
+      // Explicitly trigger background video play
+      if (bgVideo) {
+        bgVideo.play().catch(e => console.warn("Video autoplay blocked or failed:", e));
+      }
+
+      coins.forEach(c => c.remove()); coins = [];
+      startCoinSpawner();
+      loudFrames = 0; 
+      startTime = Date.now();
+      gameStartTime = Date.now();
+      
+      resetPlayerPosition();
+      gameLoop();
+      
+      playAudioSafe('heartbeatSound');
+      playAudioSafe('startingSound');
+      playAudioSafe('running3');
+      playRandomRunning1();
+
+      // Start Ghost Comet
+      scheduleGhostComet();
+    }
+
+    function scheduleGhostComet() {
+      if (!gameRunning || isPaused) return;
+      const delay = Math.random() * (25000 - 12000) + 12000; // 12-25 seconds
+      setTimeout(() => {
+        if (gameRunning && !isPaused) {
+          appearGhostComet();
+          scheduleGhostComet();
+        }
+      }, delay);
+    }
+
+    // Heartbeat Vignette Pulse Control
+    let lastPulseTime = 0;
+    function updateVignettePulse() {
+      const now = Date.now();
+      // Increase heartrate pulse frequency as score increases
+      const pulseInterval = Math.max(350, 1200 - score * 6);
+      
+      // Speed up audio heartbeat playback rate too
+      const hbSound = document.getElementById('heartbeatSound');
+      if (hbSound) {
+        hbSound.playbackRate = Math.min(2.0, 1.0 + (score / 350));
+      }
+
+      if (now - lastPulseTime >= pulseInterval) {
+        lastPulseTime = now;
+        vignette.classList.add('pulse-red');
+        setTimeout(() => {
+          vignette.classList.remove('pulse-red');
+        }, 180);
+      }
+    }
+
+    // MAIN GAME LOOP
+    function gameLoop() {
+      if (!gameRunning || isPaused) return;
+      
+      updateScoreBoard();
+      checkCoinCollision(); 
+      checkOwlCollision();
+      updateVignettePulse();
+
+      // Gravity jump mechanics update
+      if (isJumping) {
+        velocityY += gravity;
+        y += velocityY;
+        if (y >= groundY) {
+          y = groundY;
+          velocityY = 0;
+          isJumping = false;
+        }
+        gif.style.top = y + "px";
+      }
+
+      if (audioContext && audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+
+      // Check microphone volume
+      let max = 0;
+      if (analyser && dataArray) {
+        analyser.getByteTimeDomainData(dataArray);
+        for (let i = 0; i < dataArray.length; i++) {
+          const v = Math.abs(dataArray[i] - 128); 
+          if (v > max) max = v;
+        }
+      }
+
+      // Update HUD Mic Indicator
+      const micPct = Math.min(100, (max / 60) * 100);
+      const micBar = document.getElementById('micBar');
+      if (micBar) {
+        micBar.style.width = micPct + '%';
+        if (max > stopThreshold) {
+          micBar.style.background = '#ff0000'; // danger red
+          vignette.classList.add('pulse-red'); // pulse vignette red on heavy sound
+        } else {
+          micBar.style.background = 'linear-gradient(90deg, #ff8800, #ff1e1e)';
+        }
+      }
+
+      // Delay check for sound to allow start command to fade
+      const elapsed = Date.now() - gameStartTime;
+      if (elapsed > detectionDelay) {
+        if (max > stopThreshold) {
+          loudFrames++;
+          // Shake screen slightly when getting noisy
+          bgVideo.classList.add('shake-active');
+          setTimeout(() => {
+            if (max <= stopThreshold) bgVideo.classList.remove('shake-active');
+          }, 100);
+
+          if (loudFrames >= requiredFrames) { 
+            stopGame(); 
+            return; 
+          }
+        } else {
+          loudFrames = 0;
+          bgVideo.classList.remove('shake-active');
+        }
+      }
+
+      // Moving track sound controls
+      if (isMoving && !currentRunningTrack) {
+        playRandomRunning();
+      } else if (!isMoving && currentRunningTrack) {
+        stopRunningSound();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Ghost Comet (Jumpscare teaser flying across)
+    function appearGhostComet() {
+      const ghost = document.getElementById('ghost');
+      ghost.src = 'ghost_eyesopened.png';
+      ghost.style.display = 'block';
+      ghost.style.opacity = '0.95'; 
+      ghost.style.left = (window.innerWidth / 2 - ghost.offsetWidth / 2) + 'px';
+      ghost.style.top = (window.innerHeight / 2 - ghost.offsetHeight / 2) + 'px';
+      ghost.style.transform = 'scale(2.2)';
+      ghost.classList.add('floating');
+
+      // Glitch visual and audio trigger
+      playAudioSafe('eyesOpenedSound');
+      bgVideo.classList.add('glitch-active', 'shake-active');
+      vignette.classList.add('pulse-red');
+
+      // Animate movement away
+      setTimeout(() => {
+        ghost.style.transform = `translateX(${window.innerWidth + 600}px) translateY(200px) scale(1.2)`;
+      }, 80);
+
+      setTimeout(() => {
+        ghost.style.display = 'none';
+        ghost.style.transform = 'translateX(0) translateY(0) scale(1)';
+        ghost.classList.remove('floating');
+        bgVideo.classList.remove('glitch-active', 'shake-active');
+        vignette.classList.remove('pulse-red');
+      }, 1000);
+    }
+
+    // Spawning coins
+    function createCoin() {
+      if (!gameRunning || isPaused) return;
+
+      const coin = document.createElement("img");
+      coin.src = "gold_coin.png";
+      coin.classList.add("coin");
+
+      // Spawning limits based on path width
+      const minX = leftLimit;
+      const maxX = rightLimit - 60; 
+      const minY = window.innerHeight * 0.55;
+      const maxY = window.innerHeight - 150;
+
+      const randomX = minX + Math.random() * (maxX - minX);
+      const randomY = minY + Math.random() * (maxY - minY);
+
+      coin.style.left = randomX + "px";
+      coin.style.top = randomY + "px";
+      document.body.appendChild(coin);
+      coins.push(coin);
+
+      // Coins despawn after 2s
+      setTimeout(() => {
+        if (document.body.contains(coin)) {
+          coin.remove();
+          const index = coins.indexOf(coin);
+          if (index > -1) coins.splice(index, 1);
+        }
+      }, 2000);
+    }
+
+    function startCoinSpawner() {
+      if (!gameRunning || isPaused) return;
+      createCoin();
+      setTimeout(startCoinSpawner, 800);
+    }
+
+    // Floating text feedback popups (+10)
+    function spawnFloatingScore(txt, leftCoord, topCoord) {
+      const popup = document.createElement('div');
+      popup.textContent = txt;
+      popup.style.position = 'absolute';
+      popup.style.left = leftCoord + 'px';
+      popup.style.top = topCoord + 'px';
+      popup.style.color = '#ffcc00';
+      popup.style.fontFamily = "'Creepster', cursive";
+      popup.style.fontSize = '26px';
+      popup.style.fontWeight = 'bold';
+      popup.style.pointerEvents = 'none';
+      popup.style.zIndex = '9995';
+      popup.style.textShadow = '2px 2px 2px #000, 0 0 10px #ff0000';
+      popup.style.transition = 'all 0.9s cubic-bezier(0.19, 1, 0.22, 1)';
+      
+      document.body.appendChild(popup);
+      
+      // Force layout calculation
+      popup.offsetHeight;
+      
+      popup.style.transform = 'translateY(-60px) scale(1.1)';
+      popup.style.opacity = '0';
+      
+      setTimeout(() => {
+        popup.remove();
+      }, 900);
+    }
+
+    // Check collisions
+    function checkCoinCollision() {
+      const gifRect = gif.getBoundingClientRect();
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const coin = coins[i];
+        const coinRect = coin.getBoundingClientRect();
+
+        if (
+          gifRect.right > coinRect.left &&
+          gifRect.left < coinRect.right &&
+          gifRect.bottom > coinRect.top &&
+          gifRect.top < coinRect.bottom
+        ) {
+          // Play synth chime and floating popup
+          playCoinCollectSound();
+          spawnFloatingScore('+10', coinRect.left, coinRect.top);
+          
+          coin.remove();
+          coins.splice(i, 1); 
+          score += 10;
+        }
+      }
+    }
+
+    function checkOwlCollision() {
+      const gifRect = gif.getBoundingClientRect();
+      const owlRect = owl.getBoundingClientRect();
+
+      if (
+        !(gifRect.right < owlRect.left ||
+          gifRect.left > owlRect.right ||
+          gifRect.bottom < owlRect.top ||
+          gifRect.top > owlRect.bottom)
+      ) {
+        const elapsed = Date.now() - gameStartTime;
+        if (elapsed > 5000) { 
+          stopGame(); 
+        }
+      }
+    }
+
+    function updateScoreBoard() {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      scoreBoard.textContent = `Score: ${score} | Time: ${elapsed}s`;
+    }
+
+    // Pause system
+    const resumeBtn = document.getElementById('resumeBtn');
+    const quitBtn = document.getElementById('quitBtn');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+
+    function togglePause() {
+      if (!gameRunning) return;
+      if (!isPaused) {
+        // PAUSE
+        isPaused = true;
+        pauseOverlay.style.display = 'flex';
+        bgVideo.pause();
+        pauseAllSounds();
+        gif.style.animationPlayState = 'paused';
+        owl.style.animationPlayState = 'paused';
+      } else {
+        // RESUME
+        isPaused = false;
+        pauseOverlay.style.display = 'none';
+        bgVideo.play().catch(e => {});
+        resumeAllSounds();
+        gif.style.animationPlayState = 'running';
+        owl.style.animationPlayState = 'running';
+        gameStartTime = Date.now() - (Date.now() - gameStartTime); // adjust timer offset
+        gameLoop();
+        startCoinSpawner();
+      }
+    }
+
+    resumeBtn.addEventListener('click', togglePause);
+    quitBtn.addEventListener('click', () => {
+      window.location.href = 'loading.html';
+    });
+
+    function pauseAllSounds() {
+      document.getElementById('heartbeatSound').pause();
+      document.getElementById('startingSound').pause();
+      document.getElementById('running3').pause();
+      if (currentRunningTrack) currentRunningTrack.pause();
+      if (running1Timeout) {
+        clearTimeout(running1Timeout);
+        running1Timeout = null;
+      }
+    }
+
+    function resumeAllSounds() {
+      playAudioSafe('heartbeatSound');
+      playAudioSafe('startingSound');
+      playAudioSafe('running3');
+      playRandomRunning1();
+    }
+
+    // Game Over Stop Sequence
+    function stopGame() {
+      if (!gameRunning) return; 
+      gameRunning = false;
+
+      // Freeze visuals & audio
+      gif.src = 'boy_stopped.png';
+      stopAllVideos();
+      stopAllSounds();
+      stopAllAnimations();
+
+      const ghost = document.getElementById('ghost');
+      
+      // Jumpscare phase 1: Ghost appears glowing red in center
+      ghost.src = 'ghost_eyesopened.png';
+      ghost.style.display = 'block';
+      ghost.style.opacity = '1';
+      ghost.style.left = (window.innerWidth / 2 - ghost.offsetWidth / 2) + 'px';
+      ghost.style.top = (window.innerHeight / 2 - ghost.offsetHeight / 2) + 'px';
+      ghost.style.transform = 'scale(2.2)';
+      ghost.classList.add('floating');
+      
+      playAudioSafe('eyesOpenedSound');
+      bgVideo.classList.add('glitch-active', 'shake-active');
+      vignette.classList.add('pulse-red');
+
+      // Jumpscare phase 2: Full screen glitch jumpscare
+      setTimeout(() => {
+        document.getElementById('eyesOpenedSound').pause();
+        ghost.src = 'ghost_haunting.png';
+        ghost.style.left = '';
+        ghost.style.top = '';
+        ghost.style.transform = '';
+        ghost.classList.remove('floating');
+        ghost.classList.add('fullScreenGhost');
+        
+        playAudioSafe('ghostKillingSound');
+        
+        // Intensified screen shake/glitch
+        document.body.classList.add('shake-active', 'glitch-active');
+
+        // Game Over phase 3: Load statistics overlay
+        setTimeout(() => {
+          const highestScore = Math.max(score, localStorage.getItem('highestScore') || 0);
+          localStorage.setItem('highestScore', highestScore);
+          
+          document.getElementById('finalScore').textContent = `Final Score: ${score}`;
+          document.getElementById('highestScore').textContent = `Highest Score: ${highestScore}`;
+          
+          document.body.classList.remove('shake-active', 'glitch-active');
+          document.getElementById('gameOverScreen').style.display = 'flex';
+          
+          playAudioSafe('gameOverSound');
+        }, 3000);
+      }, 3000);
+    }
+
+    function stopAllVideos() {
+      bgVideo.pause();
+      bgVideo.currentTime = 0;
+    }
+
+    function stopAllSounds() {
+      document.getElementById('heartbeatSound').pause();
+      document.getElementById('heartbeatSound').currentTime = 0;
+
+      document.getElementById('eyesOpenedSound').pause();
+      document.getElementById('eyesOpenedSound').currentTime = 0;
+
+      document.getElementById('ghostKillingSound').pause();
+      document.getElementById('ghostKillingSound').currentTime = 0;
+
+      document.getElementById('startingSound').pause();
+      document.getElementById('startingSound').currentTime = 0;
+
+      document.getElementById('running3').pause();
+      document.getElementById('running3').currentTime = 0;
+
+      document.getElementById('running1').pause();
+      document.getElementById('running1').currentTime = 0;
+
+      if (running1Timeout) {
+        clearTimeout(running1Timeout);
+        running1Timeout = null;
+      }
+
+      stopRunningSound();
+      document.getElementById('gameOverSound').pause();
+      document.getElementById('gameOverSound').currentTime = 0;
+    }
+
+    function stopAllAnimations() {
+      const animatedElements = document.querySelectorAll('#owl, #movable'); 
+      animatedElements.forEach(el => {
+        el.style.animationPlayState = 'paused';
+        el.style.transition = 'none';
+      });
+    }
+
+    // Run initialization immediately since script is at the bottom of the DOM
+    initMic();
+  </script>
+</body>
+</html>

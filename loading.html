@@ -1,0 +1,462 @@
+<!-- loading.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Loading - Silent to Survive</title>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* RESET */
+* { 
+  margin: 0; 
+  padding: 0;
+  box-sizing: border-box; 
+}
+
+/* BODY & THEME */
+body { 
+  background: #050000; 
+  display: flex; 
+  justify-content: center; 
+  align-items: center; 
+  height: 100vh; 
+  font-family: 'Special Elite', monospace; 
+  overflow: hidden; 
+  position: relative;
+}
+
+/* SCANLINES & CRT EFFECT */
+.scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%, 
+    rgba(0, 0, 0, 0.25) 50%
+  ), linear-gradient(
+    90deg,
+    rgba(255, 0, 0, 0.03),
+    rgba(0, 255, 0, 0.01),
+    rgba(0, 0, 255, 0.03)
+  );
+  background-size: 100% 4px, 3px 100%;
+  z-index: 9999;
+}
+
+/* VIGNETTE EFFECT */
+.vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 30%, rgba(0, 0, 0, 0.95) 100%);
+  z-index: 9998;
+  animation: pulseVignette 4s infinite alternate;
+}
+
+@keyframes pulseVignette {
+  0% { opacity: 0.85; }
+  100% { opacity: 1; }
+}
+
+/* LOADING CONTAINER */
+.loading-container { 
+  text-align: center; 
+  width: 100%; 
+  max-width: 450px; 
+  position: relative; 
+  z-index: 5;
+  transition: opacity 0.5s ease;
+  display: none; /* Initially hidden until rules are closed */
+}
+
+/* LOGO */
+.logo { 
+  width: 240px; 
+  height: 240px; 
+  margin: 0 auto 30px; 
+  background-image: url('logo.jpg'); 
+  background-size: cover; 
+  background-repeat: no-repeat; 
+  background-position: center; 
+  border-radius: 50%;
+  border: 4px solid #8b0000;
+  box-shadow: 0 0 25px rgba(139, 0, 0, 0.6), inset 0 0 20px rgba(0, 0, 0, 0.8);
+  filter: grayscale(0.3) brightness(0.9) contrast(1.2); 
+  animation: logoPulse 2.5s ease-in-out infinite alternate; 
+}
+
+@keyframes logoPulse { 
+  0% { transform: scale(0.98); border-color: #5a0000; box-shadow: 0 0 15px rgba(90, 0, 0, 0.5); } 
+  100% { transform: scale(1.02); border-color: #ff0000; box-shadow: 0 0 35px rgba(255, 0, 0, 0.8); } 
+}
+
+/* LOADING TEXT */
+.loading-text { 
+  color: #ff3b3b; 
+  font-family: 'Creepster', cursive;
+  font-size: 28px; 
+  margin-bottom: 25px; 
+  letter-spacing: 2px; 
+  text-shadow: 0 0 10px rgba(255, 0, 0, 0.5), 2px 2px 2px #000;
+  animation: flicker 1.8s infinite; 
+}
+
+@keyframes flicker { 
+  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; text-shadow: 0 0 10px rgba(255, 0, 0, 0.6); }
+  20%, 24%, 55% { opacity: 0.3; text-shadow: none; }
+}
+
+/* PROGRESS BAR */
+.progress-container { 
+  width: 320px; 
+  height: 8px; 
+  background: #120303; 
+  border-radius: 4px; 
+  margin: 0 auto; 
+  overflow: hidden; 
+  border: 1px solid rgba(255, 0, 0, 0.2);
+  box-shadow: 0 0 10px rgba(255, 0, 0, 0.1); 
+}
+
+.progress-bar { 
+  height: 100%; 
+  width: 0%; 
+  background: linear-gradient(90deg, #500, #b00, #f00, #b00, #500); 
+  background-size: 200% 100%; 
+  animation: shimmer 2s linear infinite; 
+  box-shadow: 0 0 15px #FF0000; 
+}
+
+@keyframes shimmer { 
+  0% { background-position: 200% 0; } 
+  100% { background-position: -200% 0; } 
+}
+
+/* PERCENTAGE */
+.loading-percentage { 
+  color: #ff0000; 
+  font-size: 20px; 
+  margin-top: 15px; 
+  font-weight: bold; 
+  font-family: 'Special Elite', monospace;
+  text-shadow: 0 0 8px rgba(255, 0, 0, 0.8); 
+}
+
+/* DOT ANIMATION */
+.loading-dots::after { 
+  content: ''; 
+  animation: dots 1.5s steps(4, end) infinite; 
+}
+
+@keyframes dots { 
+  0%, 20% { content: ''; } 
+  40% { content: '.'; } 
+  60% { content: '..'; } 
+  80%, 100% { content: '...'; } 
+}
+
+/* START OVERLAY */
+#startOverlay { 
+  position: fixed; 
+  inset: 0;
+  background: #000;
+  color: #ff1e1e; 
+  display: flex; 
+  flex-direction: column;
+  justify-content: center; 
+  align-items: center; 
+  font-family: 'Creepster', cursive;
+  font-size: 40px; 
+  letter-spacing: 4px;
+  cursor: pointer; 
+  z-index: 1000; 
+  text-align: center; 
+  text-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+  transition: opacity 0.8s ease;
+}
+
+#startOverlay p {
+  font-family: 'Special Elite', monospace;
+  font-size: 16px;
+  color: #888;
+  margin-top: 15px;
+  letter-spacing: 2px;
+  animation: pulseText 1.5s infinite alternate;
+}
+
+@keyframes pulseText {
+  0% { opacity: 0.4; }
+  100% { opacity: 1; }
+}
+
+/* RULES OVERLAY */
+#rulesOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.95); 
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 1001;
+  transition: opacity 0.5s ease;
+}
+
+#rulesContent {
+  position: relative;
+  background: linear-gradient(135deg, #100000 0%, #1c0202 100%);
+  border: 2px solid #8b0000;
+  border-radius: 4px;
+  padding: 35px 30px;
+  width: 90%;
+  max-width: 500px;
+  text-align: left;
+  box-shadow: 0 0 35px rgba(255, 0, 0, 0.4), inset 0 0 25px rgba(0,0,0,0.9);
+  animation: appear 0.6s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+  overflow: hidden;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: scale(0.9) translateY(20px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+#rulesContent h2 {
+  font-family: 'Creepster', cursive;
+  color: #ff1e1e;
+  text-align: center;
+  font-size: 36px;
+  margin-bottom: 25px;
+  letter-spacing: 3px;
+  text-shadow: 0 0 10px rgba(255, 30, 30, 0.6);
+}
+
+#rulesContent ul {
+  margin-left: 20px;
+  list-style: none;
+}
+
+#rulesContent ul li {
+  margin-bottom: 15px;
+  font-size: 16px;
+  color: #dfc3c3;
+  line-height: 1.5;
+  position: relative;
+  text-shadow: 1px 1px 2px #000;
+}
+
+#rulesContent ul li::before {
+  content: '🩸';
+  position: absolute;
+  left: -25px;
+  top: 1px;
+  font-size: 12px;
+}
+
+#closeRules {
+  display: block;
+  background: linear-gradient(180deg, #8b0000 0%, #5a0000 100%);
+  color: #fff;
+  font-family: 'Special Elite', monospace;
+  font-weight: bold;
+  border: 1px solid #ff3b3b;
+  padding: 12px 30px;
+  margin: 30px auto 0 auto;
+  cursor: pointer;
+  font-size: 16px;
+  letter-spacing: 2px;
+  border-radius: 3px;
+  box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+  transition: all 0.3s ease;
+}
+
+#closeRules:hover {
+  background: linear-gradient(180deg, #ff0000 0%, #8b0000 100%);
+  box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
+  transform: translateY(-2px);
+  text-shadow: 0 0 5px #fff;
+}
+
+#closeRules:active {
+  transform: translateY(0);
+}
+
+/* GAME START SCREEN */
+#gameStartContainer { 
+  display: none; 
+  position: relative; 
+  cursor: pointer; 
+  z-index: 10; 
+  max-width: 90vw;
+  max-height: 90vh;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 0, 0, 0.3);
+  border: 3px solid #3a0000;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: all 0.5s ease;
+  animation: zoomIn 0.8s ease-out;
+}
+
+@keyframes zoomIn {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+#gameStartContainer::after {
+  content: 'CLICK TO FACE YOUR FEARS';
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Creepster', cursive;
+  font-size: 28px;
+  color: #ff3b3b;
+  text-shadow: 0 0 15px rgba(255, 0, 0, 0.9), 2px 2px 2px #000;
+  pointer-events: none;
+  animation: pulseClick 1.2s infinite alternate;
+}
+
+@keyframes pulseClick {
+  0% { opacity: 0.5; transform: translateX(-50%) scale(0.95); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+}
+
+#gameStartContainer:hover {
+  border-color: #ff1e1e;
+  box-shadow: 0 0 50px rgba(255, 0, 0, 0.5);
+}
+
+#gameStartContainer img {
+  width: 100%;
+  max-width: 700px;
+  height: auto;
+  display: block;
+  pointer-events: auto;
+  transition: filter 0.5s ease;
+}
+
+#gameStartContainer:hover img {
+  filter: brightness(1.1) contrast(1.1);
+}
+
+</style>
+</head>
+<body>
+<!-- CRT Screen Effects -->
+<div class="scanlines"></div>
+<div class="vignette"></div>
+
+<div class="loading-container">
+    <div class="logo"></div>
+    <div class="loading-text loading-dots">INITIALIZING HORROR ENGINE</div>
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="loading-percentage" id="loadingPercentage">0%</div>
+</div>
+
+<audio id="loadingAudio" src="load.mp3" loop></audio>
+
+<div id="startOverlay">
+  <div>ENTER THE NIGHTMARE</div>
+  <p>Click to begin calibration</p>
+</div>
+
+<!-- RULES MODAL -->
+<div id="rulesOverlay">
+  <div id="rulesContent">
+    <h2>Rules of Survival</h2>
+    <ul>
+      <li>Stay silent to survive.</li>
+      <li>The ghost rests when you are quiet.</li>
+      <li>Any sound awakens its hunger.</li>
+      <li>The owl watches with burning eyes.</li>
+      <li>Collect gold coins, but beware the noise of moving.</li>
+      <li>Run, jump, hide… or be claimed by the dark.</li>
+    </ul>
+    <button id="closeRules">I AM READY</button>
+  </div>
+</div>
+
+<!-- Game Start Screen -->
+<div id="gameStartContainer">
+    <img src="game_start.png" alt="Start Game" id="gameStartImage">
+</div>
+
+<script>
+const startOverlay = document.getElementById('startOverlay');
+const loadingAudio = document.getElementById('loadingAudio');
+const progressBar = document.getElementById('progressBar');
+const loadingPercentage = document.getElementById('loadingPercentage');
+const loadingContainer = document.querySelector('.loading-container');
+const gameStartContainer = document.getElementById('gameStartContainer');
+const gameStartImage = document.getElementById('gameStartImage');
+const rulesOverlay = document.getElementById('rulesOverlay');
+const closeRules = document.getElementById('closeRules');
+
+startOverlay.addEventListener('click', () => {
+    startOverlay.style.opacity = '0';
+    setTimeout(() => {
+        startOverlay.style.display = 'none';
+        rulesOverlay.style.display = 'flex';
+    }, 800);
+});
+
+closeRules.addEventListener('click', () => {
+    // Fade out rules modal
+    rulesOverlay.style.opacity = '0';
+    setTimeout(() => {
+        rulesOverlay.style.display = 'none';
+        // Show loading container
+        loadingContainer.style.display = 'block';
+        loadingContainer.style.opacity = '0';
+        // Trigger small reflow
+        loadingContainer.offsetHeight;
+        loadingContainer.style.opacity = '1';
+        
+        loadingAudio.play();
+
+        let progress = 0;
+        const steps = 100;
+        const intervalTime = 7000 / steps; // 7s total loading
+        const increment = 100 / steps;
+
+        const loadingInterval = setInterval(() => {
+            progress += increment;
+            if (progress > 100) progress = 100;
+            progressBar.style.width = progress + '%';
+            loadingPercentage.textContent = Math.floor(progress) + '%';
+
+            if (progress >= 100) {
+                clearInterval(loadingInterval);
+                
+                // Fade out loading audio
+                let fadeVolume = 1.0;
+                const fadeInterval = setInterval(() => {
+                    fadeVolume -= 0.1;
+                    if (fadeVolume <= 0) {
+                        clearInterval(fadeInterval);
+                        loadingAudio.pause();
+                        loadingAudio.currentTime = 0;
+                    } else {
+                        loadingAudio.volume = fadeVolume;
+                    }
+                }, 50);
+
+                // Transition loading screen to game start
+                loadingContainer.style.opacity = '0';
+                setTimeout(() => {
+                    loadingContainer.style.display = 'none';
+                    gameStartContainer.style.display = 'block';
+                }, 500);
+            }
+        }, intervalTime);
+    }, 500);
+});
+
+gameStartImage.addEventListener('click', () => {
+    window.location.href = 'game.html';
+});
+</script>
+</body>
+</html>
